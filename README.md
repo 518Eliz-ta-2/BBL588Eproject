@@ -48,6 +48,7 @@ and `drishti_train_edge_grid.csv` (3 × 3 grid; the centre of the plateau was ta
 
 | Path | What it is |
 |---|---|
+| `RULESTOFOLLOW.md` | **start here (member B):** short summary of stages 1-4, results so far, where stages 5-6 go, our rules |
 | `configs/default.yaml` | every parameter of every stage, with the training-split experiment that chose it |
 | `configs/local.yaml` | your own data folder (not shared, not in git) |
 | `src/odoc/types.py` | the data structures passed between stages (**the contract between the two members**) |
