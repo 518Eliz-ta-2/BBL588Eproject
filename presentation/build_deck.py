@@ -117,6 +117,16 @@ def abl_min(variant, col="disc_dice"):
     return float(d[d.split == "train"][col].min())
 
 
+# paired comparison of two ablation variants: (images where a scores higher than b, number of images)
+def abl_wins(a, b, col="disc_dice"):
+    pa, pb = (ABL_DIR / f"drishti_train_{v}" / "per_image.csv" for v in (a, b))
+    if not (pa.exists() and pb.exists()):
+        return None
+    da, db = pd.read_csv(pa), pd.read_csv(pb)
+    m = da[da.split == "train"].merge(db[db.split == "train"], on="id", suffixes=("_a", "_b"))
+    return int((m[f"{col}_a"] > m[f"{col}_b"]).sum()), len(m)
+
+
 def se_fact(se_tab, chosen):
     """One honest sentence about the closing-size comparison (tie or clear best), read from the vessels table."""
     se = se_tab[se_tab.variant.str.startswith("se_disc")]
@@ -443,7 +453,7 @@ def flow(slide, steps, y, h_head=0.95, h_body=2.4, x0=0.6, total_w=12.1, colors=
 # ---- run our code once on the example image and read the main numbers used below
 STEPS = step_images()
 DS = dataset_stats()
-disc_d, disc_i, disc_b = TR["disc_dice"], TR["disc_iou"], TR["disc_mbd"]
+disc_d, disc_i, disc_b = TR["disc_dice"], TR["disc_iou"], TR["disc_bloc24"]   # official 24-direction boundary
 vce = TR["vcdr_vs_expert"]
 P, L, RO, V, DC = RUNCFG["preprocess"], RUNCFG["localize"], RUNCFG["roi"], RUNCFG["vessels"], RUNCFG["disc"]
 ntr = TR["n"]
@@ -953,7 +963,7 @@ footer(s)
 # slide: metrics and fairness rules
 s = new(notes="~1 min. Metrics and evaluation protocol.")
 title(s, "How we measure success")
-cols = [("Segmentation", ["Dice and IoU (overlap with ground truth)", "Mean boundary distance in pixels",
+cols = [("Segmentation", ["Dice and IoU (overlap with ground truth)", "Boundary distance in pixels (official: 24 directions)",
                           "Localisation hit: found centre inside the expert disc"]),
         ("vCDR", ["Mean absolute error vs. mean expert vCDR", "Pearson correlation",
                   f"Bland–Altman bias and limits of agreement {cite('bland')}", "Human reference: one expert vs. the others"]),
@@ -980,7 +990,7 @@ title(s, f"Disc results: training split ({ntr} images)", f"Final setting; {D['ru
 stat(s, 0.6, 1.8, 2.85, pct(TR["loc_hit"]["mean"]), "Disc found", f"{hits} / {ntr} localisation hits")
 stat(s, 3.6, 1.8, 2.85, f3(disc_d["mean"]), "Disc Dice", f"95 % CI {f3(disc_d['ci95_low'])} – {f3(disc_d['ci95_high'])}")
 stat(s, 6.6, 1.8, 2.85, f3(disc_i["mean"]), "Disc IoU", f"95 % CI {f3(disc_i['ci95_low'])} – {f3(disc_i['ci95_high'])}")
-stat(s, 9.6, 1.8, 3.1, f"{disc_b['mean']:.1f} px", "Boundary distance", f"mean; median {disc_b['median']:.1f} px")
+stat(s, 9.6, 1.8, 3.1, f"{disc_b['mean']:.1f} px", "Boundary distance", f"official, 24 directions; median {disc_b['median']:.1f} px")
 card(s, 0.6, 3.85, 6.0, 2.85)
 text(s, 0.85, 4.05, 5.5, 0.4, "What the numbers say", size=18, bold=True, font=HEAD, color=NAVY)
 bullets(s, 0.85, 4.55, 5.55, 2.1, [
@@ -1027,8 +1037,11 @@ if vals:
     if b_min is not None and p_min is not None:
         facts.append([("Otsu inside 2r circle ", {"bold": True}),
                       (f"raised the worst image from {f3(b_min)} to {f3(p_min)}", {})])
-    if hough_d is not None:
-        facts.append([("Ellipse beats circle ", {"bold": True}), (f"on our data: {f3(FINAL_DICE)} vs {f3(hough_d)}", {})])
+    otsu_d, wins = abl_val("disc", "disc_otsu_only", "disc_dice"), abl_wins("disc_canny_ellipse", "disc_otsu_only")
+    if otsu_d is not None and hough_d is not None and wins:
+        facts.append([("Canny + ellipse ", {"bold": True}),
+                      (f"beats Otsu alone ({f3(otsu_d)}; better on {wins[0]} / {wins[1]} images) "
+                       f"and the Hough circle ({f3(hough_d)})", {})])
     facts.append([("Equalisation ", {"bold": True}), ("boosts the background and breaks Otsu", {})])
     cv_with, cv_without = abl_val("disc", "disc_canny_ellipse", "cup_dice"), abl_val("disc", "disc_no_vessel_removal", "cup_dice")
     if cv_with is not None and cv_without is not None:
@@ -1153,9 +1166,9 @@ if TE:
     rows = [["metric", "mean", "95 % CI"],
             ["Disc Dice", f3(TE["disc_dice"]["mean"]), f"{f3(TE['disc_dice']['ci95_low'])} – {f3(TE['disc_dice']['ci95_high'])}"],
             ["Disc IoU", f3(TE["disc_iou"]["mean"]), f"{f3(TE['disc_iou']['ci95_low'])} – {f3(TE['disc_iou']['ci95_high'])}"],
-            ["Disc boundary distance (px)", f"{TE['disc_mbd']['mean']:.1f}", f"{TE['disc_mbd']['ci95_low']:.1f} – {TE['disc_mbd']['ci95_high']:.1f}"],
+            ["Disc boundary, 24 directions (px)", f"{TE['disc_bloc24']['mean']:.1f}", f"{TE['disc_bloc24']['ci95_low']:.1f} – {TE['disc_bloc24']['ci95_high']:.1f}"],
             ["Cup Dice", f3(TE["cup_dice"]["mean"]), f"{f3(TE['cup_dice']['ci95_low'])} – {f3(TE['cup_dice']['ci95_high'])}"],
-            ["Cup boundary distance (px)", f"{TE['cup_mbd']['mean']:.1f}", f"{TE['cup_mbd']['ci95_low']:.1f} – {TE['cup_mbd']['ci95_high']:.1f}"],
+            ["Cup boundary, 24 directions (px)", f"{TE['cup_bloc24']['mean']:.1f}", f"{TE['cup_bloc24']['ci95_low']:.1f} – {TE['cup_bloc24']['ci95_high']:.1f}"],
             ["Localisation hit", pct(TE["loc_hit"]["mean"]), ""],
             ["vCDR MAE", f3(tv.get("mae")), f"{f3(tv.get('mae_ci95_low'))} – {f3(tv.get('mae_ci95_high'))}"],
             ["vCDR MAE, expert vs. expert", f3(TE.get("inter_expert_vcdr_mae")), "human reference"],
@@ -1241,7 +1254,8 @@ s = new(dark=True, notes="~45 s. Then open for questions.")
 title(s, "Conclusions and next steps", dark=True)
 a_items = [f"Disc found in {hits} / {ntr} training images with template matching",
            f"Disc Dice {f3(disc_d['mean'])} with only classical operations, {TR['time_s_mean']:.2f} s per image on a CPU",
-           "Ablations show which steps earn their place: the Otsu circle, the ellipse fit, gentle vessel closing"]
+           "Ablations show which steps earn their place: template matching, the Otsu circle, "
+           "the Canny + ellipse step, and vessel closing (needed for the cup)"]
 if ORC_TR and abs(vce["mae"] - ORC_TR["vcdr_vs_expert"]["mae"]) < 0.01:
     a_items.append("Perfect-disc test shows the remaining vCDR error is in the cup stage")
 cols = [("Stages 1–4 (disc)", a_items, None),
