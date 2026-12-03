@@ -1,0 +1,40 @@
+# datasets and outputs are never committed
+data/
+results/
+*.zip
+
+# per-computer settings
+configs/local.yaml
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# generated step images for the slides
+presentation/build/
+presentation_short/build/
+
+# generated decks: rebuilt from the scripts, and they contain Drishti-GS images (dataset licence)
+*.pptx
+
+# papers are copyrighted: never commit them
+*.pdf
+
+# private Q&A preparation
+presentation/qa_prep.md
+
+# secrets and logins: never commit
+kaggle.json
+.env
+.env.*
+*.key
+*.pem
