@@ -42,7 +42,8 @@ How the edge band and Canny threshold were chosen: `drishti_train_sensitivity_be
 and `drishti_train_edge_grid.csv` (3 × 3 grid; the centre of the plateau was taken, not the best corner).
 
 **Computing resources:** CPU only (AMD64, 32 logical cores), no GPU, no training. Python 3.13, OpenCV 5.1.
-0.30 s per image for the whole pipeline. Exact versions and hardware of every run are in its `meta.json`.
+0.39 s per image for the whole pipeline in the current train run (0.30 s in an earlier run of the same code: timing
+depends on the computer's load). Exact versions, hardware and times of every run are in its `meta.json`.
 
 ## Project map
 

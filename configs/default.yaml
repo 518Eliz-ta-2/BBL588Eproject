@@ -66,7 +66,7 @@ disc:
   background_correction: none # none | subtract : remove slow illumination change in the ROI before Otsu
   background_sigma_frac: 2.0  # Gaussian sigma of the background estimate = frac * estimated disc radius
   otsu_region_frac: 2.0       # Otsu only inside a circle of frac * estimated radius around the localised centre
-                              # (null = whole ROI). Chosen on Drishti TRAIN: mean disc Dice 0.937 -> 0.960,
+                              # (null = whole ROI). Chosen on Drishti TRAIN: mean disc Dice 0.936 -> 0.960,
                               # worst image 0.456 -> 0.734 (results/ablations/drishti_train_illumination.csv)
   open_diameter_frac: 0.10    # opening SE diameter = frac * estimated disc diameter
   component: near_center      # near_center | largest

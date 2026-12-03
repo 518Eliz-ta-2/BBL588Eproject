@@ -21,14 +21,15 @@ Short guide for member B. Details are in `README.md`; every setting and why it w
   component near the centre, then Canny edges near that boundary fitted with an outlier-robust ellipse.
 
 ## Results so far (train split, 50 images; test not run yet)
-- Disc found in 50/50 images; disc Dice 0.960 (95 % CI 0.944-0.971); boundary error 7.5 px; 0.30 s per image.
+- Disc found in 50/50 images; disc Dice 0.960 (95 % CI 0.944-0.971); boundary error 7.5 px; about 0.3-0.4 s per image
+  (0.39 s in the current run, 0.30 s in an earlier run of the same code).
 - Cup Dice 0.693 and vCDR error 0.151 come from the **placeholder** cup, not a real method yet. Experts
   differ from each other by 0.065, which is the target to get close to.
 - Source: `results/drishti_final_train/summary.md` (you can regenerate it with the command above).
 
 ## What we learned (design-choice tables in `results/ablations/`, `scripts/ablate.py`)
 - Template matching finds the disc in 100 % of images; brightness alone only 92 %.
-- Otsu inside the 2r circle handles uneven lighting: mean Dice 0.937 -> 0.960, worst image 0.456 -> 0.734.
+- Otsu inside the 2r circle handles uneven lighting: mean Dice 0.936 -> 0.960, worst image 0.456 -> 0.734.
 - Canny + ellipse beats Otsu alone (0.960 vs 0.949) and the Hough circle (0.906).
 - Vessel removal barely changes the disc, but **matters a lot for the cup**: placeholder cup Dice 0.693 with it,
   0.546 without. So keep the vessel closing on green in mind for your stage.
