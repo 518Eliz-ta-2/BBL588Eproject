@@ -58,7 +58,8 @@ vessels:
   se_diameter_frac_disc: 0.05 # red/gray channels (disc). Chosen on Drishti TRAIN with the first edge
                               # settings: disc Dice 0.942 (0.15) -> 0.950. With the final edge settings all sizes
                               # 0.03-0.20 tie (0.957-0.962), so 0.05 kept (results/ablations/drishti_train_vessels.csv)
-  se_diameter_frac_cup: 0.15  # green channel (cup) - member B tunes this for stage 5
+  se_diameter_frac_cup: 0.15  # green channel closing. NOT used by the final cup (it closes its own red channel, cup.closing_frac);
+                              # only used when cup.closing_frac is null and cup.channel is green
 
 # ---------------- Stage 4: optic disc segmentation (owner: member A) ----------------
 disc:
@@ -89,9 +90,28 @@ disc:
 
 # ---------------- Stage 5: optic cup segmentation (owner: member B) ----------------
 cup:
-  method: otsu                # name of a function registered in cup.METHODS. "otsu" is a PLACEHOLDER;
-                              # member B adds e.g. kmeans and compares them
-  open_diameter_frac: 0.08
+  method: otsu                # Otsu on the cup channel inside the disc. kmeans (one channel) and kmeans_rg (red + green) stay
+                              # registered as alternatives: with k = 2, 1-D k-means gives the same cup as Otsu (TRAIN cup Dice
+                              # 0.6929 vs 0.6930); kmeans_rg is worse (F4, expert disc: Dice 0.672 vs 0.801, vCDR MAE 0.130 vs 0.095)
+  open_diameter_frac: 0.08    # opening SE diameter = frac * estimated disc diameter. TRAIN, red channel, expert disc (F3):
+                              # 0.04 / 0.08 / 0.12 give vCDR MAE 0.0931 / 0.0948 / 0.0988, Dice 0.800 / 0.801 / 0.798, all within
+                              # the bootstrap CI of 0.08, so 0.08 kept (results/ablations/drishti_train_cup_red_opening.csv)
+  channel: red                # red | green | gray. TRAIN, expert disc, Otsu (E1): vCDR MAE red 0.095, gray 0.134, green 0.152;
+                              # cup Dice red 0.801, green 0.693, gray 0.603; same order with the predicted disc, and at equal
+                              # closing size (E2). Red also has the largest cup-vs-rim contrast (scripts/diag_contrast.py)
+                              # (results/ablations/drishti_train_cup_channel.csv, drishti_train_cup_closing.csv)
+  closing_frac: 0.05          # the cup stage closes the raw channel itself with this fraction of the disc DIAMETER (null = use the
+                              # ready-made ROI channel of stage 3-4; 0 = no closing). TRAIN, red, kmeans, expert disc (E2): vCDR MAE
+                              # 0.094 (0.05) / 0.108 (0.15) / 0.111 (0.25), the larger sizes are worse beyond the CI. F1: none, 0.02,
+                              # 0.03, 0.05 tie (MAE 0.097 / 0.094 / 0.095 / 0.095), so the value of the red ROI channel is kept
+                              # (results/ablations/drishti_train_cup_red_closing.csv)
+  use_ellipse: true           # smooth the cup with an ellipse kept inside the disc (false = raw mask). TRAIN, red (F2): without the
+                              # ellipse Dice drops by 0.033 (CI -0.044 to -0.022) and the vCDR bias becomes +0.068; MAE not better
+                              # (results/ablations/drishti_train_cup_red_ellipse.csv)
+  kmeans_k: 2                 # kmeans / kmeans_rg: number of clusters (on cup.channel values / on standardised red+green)
+  kmeans_n_init: 10           # kmeans / kmeans_rg: restarts (cheap)
+  kmeans_seed: 0              # kmeans / kmeans_rg: fixed seed -> reproducible
+  min_disc_pixels: 50         # kmeans / kmeans_rg: disc smaller than this -> empty cup + flag "disc_too_small"
 
 # ---------------- Pipeline / evaluation ----------------
 pipeline:
