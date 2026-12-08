@@ -28,14 +28,28 @@ runs:
 
 # ---------------- member B fills this section ----------------
 member_b:
-  cup_final: false                # set true when the cup method in configs/default.yaml is the final one
-                                  # (while false, slides label cup / vCDR numbers as "placeholder cup")
-  stage5_short: ""                # one line for the pipeline overview, e.g. "k-means (k=3) on green channel inside the disc -> ellipse"
-  method_bullets: []              # 3-5 bullets describing stage 5 (and 6), for the "Stage 5" slide
-  method_figure: ""               # optional image path (relative to project root), e.g. results/inspect/drishtiGS_002_cup_panel.png
-  cup_ablation_highlight: ""      # variant name in drishti_train_cup.csv that is the final setting
-  cup_findings: []                # 2-4 short explanations shown next to the cup design-choice chart
-  conclusions: []                 # 2-4 bullets for the conclusion slide
+  cup_final: true                 # the cup method in configs/default.yaml is the final one (frozen on the train split)
+  stage5_short: "Otsu threshold on the red channel (vessels closed) inside the disc, opening, ellipse; vCDR from the mask extent"
+  method_bullets:
+    - "Channel: red, not green as proposed. The cup stage closes the raw red channel itself (grayscale closing sized from the disc diameter, removes vessels), then stretches the contrast and smooths it."
+    - "Otsu threshold from the pixels inside the disc only; the brighter part is the cup candidate. Then opening, largest component and hole filling."
+    - "An ellipse is fitted to the cup outline and kept inside the disc; the final cup is this ellipse region."
+    - "vCDR = vertical extent of the cup mask / vertical extent of the disc mask (mask extent instead of an ellipse diameter). Ellipse-based and row-projection diameters were implemented as cross-checks and agree on these masks."
+    - "Compared on the train split only: green and gray channels, k-means (k = 2 equals Otsu on one channel; k = 3 and red + green clustering), closing size, opening size, ellipse on / off. The test split was run once with the frozen setting."
+  method_figure: ""               # optional image path (relative to project root); none chosen yet
+  cup_ablation_highlight: "red, Otsu (final)"   # variant name in drishti_train_cup.csv (written by scripts/make_cup_table.py)
+  cup_findings:
+    - "Channel matters most: red beats green and gray on cup Dice and on vCDR error. Red also has the largest cup-vs-rim contrast (analysis only)."
+    - "k-means with k = 2 gives the same cup as Otsu; k = 3 and red + green clustering are clearly worse."
+    - "Closing size and opening size: ties for the vCDR error. The ellipse raises the Dice."
+    - "Bars: our disc, train split only. Settings were chosen here; the test split was run once."
+  conclusions:                    # short: this column on the conclusion slide is only 3.45 in wide
+    - "Cup: Otsu on the red channel, shaped by an ellipse (red instead of green; vCDR from the mask extent)."
+    - "Test, run once: cup Dice close to train; vCDR error larger than on train and above the human reference."
+    - "Screening is weak: AUC far below the experts' own vCDR. Predicted vCDR is compressed toward the middle."
+    - "Worst cases: small cups in uniformly bright discs (our reading of the panels)."
+  # TODO (published values): no published number is quoted in this section. Compare with the literature: section only after its values
+  # have been checked against the papers by hand.
 
 # ---------------- both members ----------------
 # Why the lowest-scoring disc images fail (written after looking at results/inspect/<id>_panel.png).
