@@ -1,4 +1,4 @@
-﻿"""Build the presentation from saved results.
+"""Build the presentation from saved results.
 
     .\\.venv\\Scripts\\python.exe presentation\\build_deck.py
 
@@ -134,7 +134,7 @@ def se_fact(se_tab, chosen):
     sizes = se.variant.str.replace("se_disc_", "")
     if hi - lo <= 0.005:
         return (f"Sizes {sizes.iloc[0]}–{sizes.iloc[-1]} compared on train: disc Dice {f3(lo)}–{f3(hi)}, a tie, so "
-                f"{chosen:g} was kept; vessel removal matters mainly for the cup")
+                f"{chosen:g} was kept")
     best = se.sort_values("disc_dice").iloc[-1]
     return (f"Sizes compared on train: best disc Dice with {best.variant.replace('se_disc_', '')} "
             f"({f3(best.disc_dice)}); larger elements blur the disc edge")
@@ -456,6 +456,8 @@ DS = dataset_stats()
 disc_d, disc_i, disc_b = TR["disc_dice"], TR["disc_iou"], TR["disc_bloc24"]   # official 24-direction boundary
 vce = TR["vcdr_vs_expert"]
 P, L, RO, V, DC = RUNCFG["preprocess"], RUNCFG["localize"], RUNCFG["roi"], RUNCFG["vessels"], RUNCFG["disc"]
+CU = RUNCFG.get("cup", {})                                    # cup settings of the shown run (member B)
+CUP_CH = CU.get("channel", "green")                           # channel the final cup is searched in
 ntr = TR["n"]
 hits = int(round(TR["loc_hit"]["mean"] * ntr))
 FINAL_DICE = disc_d["mean"]
@@ -675,7 +677,7 @@ lb_hit = abl_val("localize", "loc_brightest", "loc_hit")
 s = new(notes="~1 min. What we share with the literature and what we add; numbers from our training-split runs.")
 title(s, "Where our approach stands")
 cols3 = [("Shared with the literature", NAVY, [
-            f"Red channel for the disc, green for the cup {cite('barkana')}",
+            f"Red channel for the disc {cite('barkana')}",
             f"Morphological closing against vessels {cite('septiarini', 'aquino')}",
             f"Otsu threshold + morphology {cite('otsu', 'septiarini')}",
             f"Ellipse or circle as the disc shape {cite('fitzgibbon', 'duda')}"]),
@@ -684,7 +686,8 @@ cols3 = [("Shared with the literature", NAVY, [
             + (f" (brightness alone: {pct(lb_hit)} found)" if lb_hit is not None else ""),
             "Otsu only inside a circle of 2 × the estimated radius (uneven light)",
             "Canny edges filtered by direction + outlier-robust ellipse",
-            "Separate vessel-closing sizes for disc and cup channels",
+            (f"Cup searched in the {CUP_CH} channel, chosen on train (green is the usual choice {cite('barkana')})"
+             if CUP_CH != "green" else "Separate vessel-closing sizes for disc and cup channels"),
             "Fixed train/test protocol, ablations, confidence intervals"]),
          ("Not covered (future work)", TEAL, [
             "Explicit handling of peripapillary atrophy",
@@ -751,7 +754,7 @@ bullets(s, 8.45, 2.45, 4.05, 4.2, [
     f"Resize so the FOV is {P['work_fov_diameter']} px wide",
     f"Contrast: {P['enhance']} to percentiles {P['stretch_percentiles'][0]}–{P['stretch_percentiles'][1]} inside the FOV",
     f"Smoothing: {P['smooth']}, {P['smooth_ksize']} × {P['smooth_ksize']} px",
-    "Channels kept: red (disc), green (cup), gray (localisation)",
+    "Channels kept: red and gray (disc, localisation), green (cup alternatives)",
 ], size=13, after=6)
 card(s, 0.6, 4.75, 7.35, 1.45)
 bullets(s, 0.85, 4.95, 6.9, 1.2, [
@@ -795,7 +798,9 @@ card(s, 8.2, 1.75, 4.5, 4.95)
 text(s, 8.45, 1.95, 4.0, 0.4, "Settings", size=17, bold=True, font=HEAD, color=NAVY)
 bullets(s, 8.45, 2.45, 4.05, 4.2, [
     f"Disc channels (red, gray): diameter = {frac_txt(V['se_diameter_frac_disc'])} × disc diameter",
-    f"Cup channel (green): diameter = {frac_txt(V['se_diameter_frac_cup'])} × disc diameter (member B tunes it)",
+    (f"Final cup: closes its own raw {CUP_CH} channel, diameter = {frac_txt(CU['closing_frac'])} × disc diameter (stage 5)"
+     if CU.get("closing_frac") is not None else
+     f"Cup channel (green): diameter = {frac_txt(V['se_diameter_frac_cup'])} × disc diameter"),
     "Element size follows the estimated disc size, so it adapts to every image",
 ], size=13, after=6)
 card(s, 0.6, 3.75, 7.35, 2.0)
@@ -952,8 +957,8 @@ if rows_b:
     vr = abl_val("disc", "disc_no_vessel_removal", "cup_dice")
     if vr is not None:
         text(s, 5.5, 5.35, 7.2, 1.3, [
-            f"Vessel removal hardly changes the disc, but without it cup Dice falls from "
-            f"{f3(abl_val('disc', 'disc_canny_ellipse', 'cup_dice'))} to {f3(vr)} ({CUP_WORD}).",
+            f"Without vessel removal: disc tie; {CUP_WORD} Dice "
+            f"{f3(abl_val('disc', 'disc_canny_ellipse', 'cup_dice'))} → {f3(vr)} (the cup stage closes its own channel).",
             "† Band and Canny threshold were then chosen on train: sensitivity check + 3 × 3 grid, centre of a "
             "plateau taken (results/ablations/drishti_train_edge_grid.csv)."],
              size=12, italic=True, color=MUTED)
@@ -1044,9 +1049,16 @@ if vals:
                        f"and the Hough circle ({f3(hough_d)})", {})])
     facts.append([("Equalisation ", {"bold": True}), ("boosts the background and breaks Otsu", {})])
     cv_with, cv_without = abl_val("disc", "disc_canny_ellipse", "cup_dice"), abl_val("disc", "disc_no_vessel_removal", "cup_dice")
-    if cv_with is not None and cv_without is not None:
-        facts.append([("Vessel removal ", {"bold": True}),
-                      (f"matters most for the cup: cup Dice {f3(cv_with)} with, {f3(cv_without)} without", {})])
+    dv_without = abl_val("disc", "disc_no_vessel_removal", "disc_dice")
+    if cv_with is not None and cv_without is not None and dv_without is not None:
+        if abs(cv_with - cv_without) <= 0.005 and abs(FINAL_DICE - dv_without) <= 0.005:
+            facts.append([("Vessel removal (stage 3) ", {"bold": True}),
+                          (f"changes very little: disc {f3(FINAL_DICE)} vs {f3(dv_without)}, "
+                           f"cup {f3(cv_with)} vs {f3(cv_without)} without it", {})])
+        else:
+            facts.append([("Vessel removal ", {"bold": True}),
+                          (f"disc Dice {f3(FINAL_DICE)} with, {f3(dv_without)} without; "
+                           f"cup Dice {f3(cv_with)} with, {f3(cv_without)} without", {})])
     card(s, 9.1, 1.75, 3.6, 5.0)
     bullets(s, 9.35, 2.0, 3.15, 4.6, facts, size=13, after=6)
 else:
@@ -1254,8 +1266,13 @@ s = new(dark=True, notes="~45 s. Then open for questions.")
 title(s, "Conclusions and next steps", dark=True)
 a_items = [f"Disc found in {hits} / {ntr} training images with template matching",
            f"Disc Dice {f3(disc_d['mean'])} with only classical operations, {TR['time_s_mean']:.2f} s per image on a CPU",
-           "Ablations show which steps earn their place: template matching, the Otsu circle, "
-           "the Canny + ellipse step, and vessel closing (needed for the cup)"]
+           "Ablations: template matching, the Otsu circle and Canny + ellipse earn their place; "
+           "vessel closing (stage 3) ties"]
+m_fin, m_otsu, m_hough = (abl_val("disc", v, "vcdr_mae") for v in
+                          ("disc_canny_ellipse", "disc_otsu_only", "disc_hough"))
+if None not in (m_fin, m_otsu, m_hough) and m_fin < min(m_otsu, m_hough):
+    a_items.append(f"Canny + ellipse also lowers the vCDR error: {f3(m_fin)} vs "
+                   f"{f3(m_otsu)} (Otsu alone), {f3(m_hough)} (Hough)")
 if ORC_TR and abs(vce["mae"] - ORC_TR["vcdr_vs_expert"]["mae"]) < 0.01:
     a_items.append("Perfect-disc test shows the remaining vCDR error is in the cup stage")
 cols = [("Stages 1–4 (disc)", a_items, None),
