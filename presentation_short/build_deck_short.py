@@ -66,6 +66,12 @@ def cite(*keys) -> str:
     return "[" + ", ".join(str(REF_NO[k]) for k in keys) + "]"
 
 
+# 'text [joshi]' (hand-written in deck.yaml) -> 'text [18]'
+def cite_text(t: str) -> str:
+    import re
+    return re.sub(r"\[([a-z0-9_]+)\]", lambda m: cite(m.group(1)), t)
+
+
 # ============================================================ data (read only, nothing estimated)
 # path relative to the project root / read a JSON file if it exists
 def rpath(p) -> Path:
@@ -442,9 +448,8 @@ se_tab = abl("vessels")
 
 # slide: title
 s = new(dark=True, notes="~15 s. Introduce both members and who did which stages.")
-worst_id = PIT.sort_values("disc_dice").id.iloc[0]
-title_img = MAIN / "overlays" / f"{worst_id}.png"
-pic(s, title_img if title_img.exists() else STEPS["result"], 8.3, 1.2, h=5.1, name="Fundus close-up")
+title_img = MAIN / "overlays" / f"{ex}.png"                   # run result on the step-by-step example image
+pic(s, title_img if title_img.exists() else STEPS["result"], 8.0, 1.2, h=4.9, name="Fundus close-up")
 text(s, 0.7, 1.5, 7.2, 1.9, D["title"], size=36, bold=True, font=HEAD, color=WHITE)
 text(s, 0.7, 3.65, 7.2, 0.5, "No learning: thresholding, morphology, template matching, edges and ellipses",
      size=16, italic=True, color=LIGHT)
@@ -658,12 +663,15 @@ footer(s)
 s = new(notes="~45 s (member B). Cup method: channel, threshold / clustering, shape constraint, vCDR.")
 title(s, "Stages 5–6: cup segmentation and vCDR")
 mb = B.get("method_bullets") or []
-mf = rpath(B["method_figure"]) if B.get("method_figure") else None
+mf = rpath(B["method_figure"]) if B.get("method_figure") else MAIN / "overlays" / f"{ex}.png"   # default: run result
 if mb:
-    bullets(s, 0.6, 1.6, 6.3 if mf else 12.1, 5.0, mb, size=17)
-    if mf and mf.exists():
+    has_fig = mf is not None and mf.exists()
+    bullets(s, 0.6, 1.6, 6.5 if has_fig else 12.1, 5.0, mb, size=14 if has_fig else 17, after=6)
+    if has_fig:
         card(s, 7.4, 1.6, 5.3, 5.0)
-        pic_fit(s, mf, 7.6, 1.8, 4.9, 4.6, name="Cup method figure")
+        pic_fit(s, mf, 7.6, 1.8, 4.9, 4.1, name="Cup method figure")
+        text(s, 7.6, 5.95, 4.9, 0.6, f"{ex}: green = experts, cyan = our disc, yellow = our cup",
+             size=12, italic=True, color=MUTED)
 else:
     todo(s, 0.6, 1.6, 12.1, 5.0, "member B",
          "How the cup is found: channel used, vessel handling, threshold or k-means "
@@ -899,7 +907,8 @@ if lit:
                      _v(r, "disc_boundary_px", 2), _v(r, "cdr_error_avg", 2)] for r in lit] + [ours]
     table(s, rows, 0.6, 1.8, 12.1, col_w=[3.3, 2.9, 1.4, 1.4, 1.6, 1.5], size=13, row_h=0.45)
     text(s, 0.6, 6.1, 12.1, 0.4,
-         "Numbers of other methods are copied from the papers (table given in deck.yaml). '–' = not reported.",
+         "Numbers of other methods are copied from the papers (table given in deck.yaml). '–' = not reported. "
+         "Only rows on the Drishti-GS test set (51 images) use identical test data; other rows are a similar problem on other images.",
          size=12, color=MUTED)
     if not TE:
         PENDING.append("Our row of the literature table (needs the test run)")
@@ -910,7 +919,7 @@ footer(s)
 
 # slide: conclusions (same as the long deck)
 s = new(dark=True, notes="~25 s. Then open for questions.")
-title(s, "Conclusions and next steps", dark=True)
+title(s, "Conclusions", dark=True)
 a_items = [f"Disc found in {hits} / {ntr} training images with template matching",
            f"Disc Dice {f3(disc_d['mean'])} with only classical operations, {TR['time_s_mean']:.2f} s per image on a CPU",
            "Ablations: template matching, the Otsu circle and Canny + ellipse earn their place; "
@@ -922,8 +931,20 @@ if None not in (m_fin, m_otsu, m_hough) and m_fin < min(m_otsu, m_hough):
                    f"{f3(m_otsu)} (Otsu alone), {f3(m_hough)} (Hough)")
 if ORC_TR and abs(vce["mae"] - ORC_TR["vcdr_vs_expert"]["mae"]) < 0.01:
     a_items.append("Perfect-disc test shows the remaining vCDR error is in the cup stage")
+b_items = list(B.get("conclusions") or [])
+if b_items:                                          # test findings only once the deck reads a run with the test split
+    b_items += (B.get("conclusions_test") or []) if TE else ["Test-set findings: TO FILL after the single test run"]
+# why classical: the teacher asks to show the advantages of classical methods; every number is read from the run
+gpu = "a GPU" if META.get("gpu_used") else "no GPU"
+c_items = ["No training data and no learned weights: every setting is a readable number in one config file",
+           f"{TR['time_s_mean']:.2f} s per image on a CPU, {gpu}"]
+if lb_hit is not None:
+    c_items.append(f"Every step can be switched off and measured, e.g. disc found in {pct(TR['loc_hit']['mean'])} "
+                   f"of images with template matching vs {pct(lb_hit)} with brightness only")
+c_items.append("Failures have visible causes that can be traced step by step")
 cols = [("Stages 1–4 (disc)", a_items, None),
-        ("Stages 5–6 (cup, vCDR)", B.get("conclusions") or [], "deck.yaml: member_b.conclusions")]
+        ("Stages 5–6 (cup, vCDR)", b_items, "deck.yaml: member_b.conclusions"),
+        ("Why classical works here", c_items, None)]
 if not B.get("conclusions"):
     PENDING.append("Member B conclusions (deck.yaml: member_b.conclusions)")
 if D["github"].startswith("["):
@@ -933,15 +954,36 @@ for i, (h, its, src) in enumerate(cols):
     card(s, x, 1.6, 3.9, 4.9, fill=DARKCARD)
     text(s, x + 0.25, 1.8, 3.4, 0.45, h, size=18, bold=True, font=HEAD, color=AMBER)
     if its:
-        bullets(s, x + 0.25, 2.4, 3.45, 4.0, its, size=14, color=WHITE, after=8)
+        bullets(s, x + 0.25, 2.4, 3.45, 4.0, its, size=13, color=WHITE, after=7)
     else:
         text(s, x + 0.25, 2.4, 3.45, 4.0, [[("TO FILL · member B", {"bold": True, "color": AMBER})], src],
              size=14, color=LIGHT)
-todo_items = [p.split(" (")[0] for p in PENDING if not p.startswith("Slide 1")]
-card(s, 8.8, 1.6, 3.9, 4.9, fill=DARKCARD)
-text(s, 9.05, 1.8, 3.4, 0.45, "Still to do", size=18, bold=True, font=HEAD, color=AMBER)
-bullets(s, 9.05, 2.4, 3.45, 4.0, (todo_items or ["Nothing pending"])[:7] + [f"Code: {D['github']}"],
-        size=13, color=WHITE, after=6)
+footer(s, dark=True)
+
+# slide: code, reproducibility and future work (the teacher asks for the code at the end of the presentation)
+s = new(dark=True, notes="~20 s. Code is on GitHub; every number in this talk is read from saved runs of that code.")
+title(s, "Code, reproducibility and future work", dark=True)
+card(s, 0.6, 1.6, 6.6, 4.9, fill=DARKCARD)
+text(s, 0.85, 1.8, 6.1, 0.45, "Implementation code", size=18, bold=True, font=HEAD, color=AMBER)
+text(s, 0.85, 2.35, 6.1, 0.5, D["github"], size=16, bold=True, color=WHITE)
+bullets(s, 0.85, 3.0, 6.1, 3.4, [
+    "src/odoc/: one file per stage (preprocess, localize, vessels, disc, cup, measure)",
+    "configs/default.yaml: every parameter, with the training-split comparison that chose it",
+    "scripts/run_pipeline.py runs and scores a split; scripts/ablate.py runs the design-choice comparisons",
+    f"Every number on these slides is read from saved runs (main run: code version {META.get('git_commit', '?')}); "
+    "none is typed by hand",
+], size=13, color=WHITE, after=7)
+card(s, 7.4, 1.6, 5.3, 4.9, fill=DARKCARD)
+text(s, 7.65, 1.8, 4.8, 0.45, "Future work", size=18, bold=True, font=HEAD, color=AMBER)
+fw = [cite_text(t) for t in D.get("future_work") or []]
+if fw:
+    bullets(s, 7.65, 2.4, 4.85, 4.0, fw, size=13, color=WHITE, after=7)
+else:
+    text(s, 7.65, 2.4, 4.85, 1.0, "TO FILL (deck.yaml: future_work)", size=14, color=AMBER)
+    PENDING.append("Future work (deck.yaml: future_work)")
+todo_items = [p.split(" (")[0] for p in PENDING]
+if todo_items:                                       # disappears by itself once everything is filled in
+    text(s, 0.6, 6.55, 12.1, 0.35, "Still to fill: " + "; ".join(todo_items), size=10, italic=True, color=AMBER)
 footer(s, dark=True)
 
 # ---- references (split over as many slides as needed; not presented, shown for completeness)

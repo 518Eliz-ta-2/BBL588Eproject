@@ -9,7 +9,7 @@
 title: "Classical optic disc and cup segmentation for vertical cup-to-disc ratio"
 course: "BBL 588E Advanced Topics in Image Analysis"
 date: "[date]"
-github: "[GitHub link]"
+github: "https://github.com/518Eliz-ta-2/BBL588Eproject"
 members:
   a: "[Student name 1]"          # stages 1-4
   b: "[Student name 2]"          # stages 5-6
@@ -35,19 +35,20 @@ member_b:
     - "Otsu threshold from the pixels inside the disc only; the brighter part is the cup candidate. Then opening, largest component and hole filling."
     - "An ellipse is fitted to the cup outline and kept inside the disc; the final cup is this ellipse region."
     - "vCDR = vertical extent of the cup mask / vertical extent of the disc mask (mask extent instead of an ellipse diameter). Ellipse-based and row-projection diameters were implemented as cross-checks and agree on these masks."
-    - "Compared on the train split only: green and gray channels, k-means (k = 2 equals Otsu on one channel; k = 3 and red + green clustering), closing size, opening size, ellipse on / off. The test split was run once with the frozen setting."
+    - "Compared on the train split only: green and gray channels, k-means (k = 2 equals Otsu on one channel; k = 3 and red + green clustering), closing size, opening size, ellipse on / off. The test split is run once, with the frozen setting."
   method_figure: ""               # optional image path (relative to project root); none chosen yet
   cup_ablation_highlight: "red, Otsu (final)"   # variant name in drishti_train_cup.csv (written by scripts/make_cup_table.py)
   cup_findings:
     - "Channel matters most: red beats green and gray on cup Dice and on vCDR error. Red also has the largest cup-vs-rim contrast (analysis only)."
     - "k-means with k = 2 gives the same cup as Otsu; k = 3 and red + green clustering are clearly worse."
     - "Closing size and opening size: ties for the vCDR error. The ellipse raises the Dice."
-    - "Bars: our disc, train split only. Settings were chosen here; the test split was run once."
+    - "Bars: our disc, train split only. Settings were chosen here; the test split is run once, at the end."
   conclusions:                    # short: this column on the conclusion slide is only 3.45 in wide
     - "Cup: Otsu on the red channel, shaped by an ellipse (red instead of green; vCDR from the mask extent)."
+    - "Worst cases: small cups in uniformly bright discs (our reading of the panels)."
+  conclusions_test:               # shown ONLY when the deck reads a run that contains the test split (runs.main = results/drishti_final)
     - "Test, run once: cup Dice close to train; vCDR error larger than on train and above the human reference."
     - "Screening is weak: AUC far below the experts' own vCDR. Predicted vCDR is compressed toward the middle."
-    - "Worst cases: small cups in uniformly bright discs (our reading of the panels)."
   # TODO (published values): no published number is quoted in this section. Compare with the literature: section only after its values
   # have been checked against the papers by hand.
 
@@ -108,6 +109,22 @@ literature:
     cdr_error_avg: 0.16
     source: "Sivaswamy et al. ISBI 2014, p. 56, Table 1 (Test row) and Table 2 (Avg, Test). Train row: 0.96 / 0.77 / 8.61 / 0.12. Cup boundary test 25.48 px."
     note: "The cup method [TBME 2012] is titled 'from multiview color retinal images'."
+  - method: "Kumar et al. (active disc; multilevel Otsu for the cup)"
+    ref: kumar2019
+    data: "Drishti-GS: disc on all 101, cup on 50 images (not our split)"
+    disc_f: 0.9282
+    cup_f: 0.7532
+    disc_boundary_px: null
+    cdr_error_avg: null
+    source: "Kumar et al. Sci Rep 2019, Table 3 (Drishti-GS (101), Dice 0.9282) and Table 4 (Drishti-GS (50), Dice 0.7532). No train/test split and no GT threshold stated, so this is a similar problem, not identical test data. Checked against the paper (PMC6506519) on 2026-12-16."
+
+# Future work (hand-written, shown on the last slide). Our own ideas; no results claimed.
+future_work:
+  - "External check on PAPILA, run once after everything is frozen"
+  - "Handle the pale ring around the disc (peripapillary atrophy), the cause of one of our two lowest disc scores"
+  - "Cup boundary from vessel bends instead of brightness [joshi]"
+  - "Deformable models (active contours) for the disc edge"
+  - "Rim-to-disc ratio as a screening measure [kumar2019]"
 
 # Reference list. Slides cite by key; numbers are given automatically in this order.
 # from: proposal = copied from our proposal (v2); added = added later - CHECK these against the paper.
@@ -130,10 +147,11 @@ references:
   - {key: ganeshbabu, from: proposal, text: 'T. R. GaneshBabu et al., "Determination of cup to disc ratio using unsupervised machine learning techniques for glaucoma detection," Molecular & Cellular Biomechanics, vol. 18, no. 2, 2021.'}
   - {key: issac, from: proposal, text: 'A. Issac, M. Parthasarthi, M. K. Dutta, "An adaptive threshold based algorithm for optic disc and cup segmentation in fundus images," Proc. 2nd Int. Conf. SPIN, pp. 143–147, 2015.'}
   - {key: joshi, from: added, text: 'G. D. Joshi, J. Sivaswamy, S. R. Krishnadas, "Optic disk and cup segmentation from monocular color retinal images for glaucoma assessment," IEEE Trans. Medical Imaging, vol. 30, no. 6, pp. 1192–1205, 2011.'}
+  - {key: kumar2019, from: added, text: 'J. R. H. Kumar, C. S. Seelamantula, Y. S. Kamath, R. Jampala, "Rim-to-disc ratio outperforms cup-to-disc ratio for glaucoma prescreening," Scientific Reports, vol. 9, Art. no. 7099, 2019. doi:10.1038/s41598-019-43385-2'}   # checked against the paper (2026-12-16)
   - {key: almazroa_cup, from: added, text: 'A. Almazroa, W. Sun, S. Alodhayb, K. Raahemifar, V. Lakshminarayanan, "Optic cup segmentation: type-II fuzzy thresholding approach and blood vessel extraction," Clinical Ophthalmology, vol. 11, pp. 841–854, 2017.'}
   - {key: chaksu, from: proposal, text: 'J. R. H. Kumar et al., "Chákṣu: A glaucoma specific fundus image database," Scientific Data, vol. 10, Art. no. 70, 2023.'}
   - {key: rimone, from: proposal, text: 'F. J. Fumero Batista et al., "RIM-ONE DL: A unified retinal image database for assessing glaucoma using deep learning," Image Analysis and Stereology, vol. 39, no. 3, pp. 161–167, 2020.'}
-  - {key: papila, from: proposal, text: 'O. Kovalyk et al., "PAPILA: Dataset with fundus images and clinical data of both eyes of the same patient for glaucoma assessment," Scientific Data, vol. 9, 2022.'}
+  - {key: papila, from: proposal, text: 'O. Kovalyk et al., "PAPILA: Dataset with fundus images and clinical data of both eyes of the same patient for glaucoma assessment," Scientific Data, vol. 9, Art. no. 291, 2022.'}
   - {key: bland, from: proposal, text: 'J. M. Bland, D. G. Altman, "Statistical methods for assessing agreement between two methods of clinical measurement," The Lancet, vol. 327, no. 8476, pp. 307–310, 1986.'}
   - {key: youden, from: added, text: 'W. J. Youden, "Index for rating diagnostic tests," Cancer, vol. 3, no. 1, pp. 32–35, 1950.'}
   - {key: kaggle, from: added, text: 'Drishti-GS1 mirror on Kaggle: lokeshsaipureddi/drishtigs-retina-dataset-for-onh-segmentation (used because the official server was unreachable).'}
