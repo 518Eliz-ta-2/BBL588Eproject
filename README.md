@@ -13,7 +13,7 @@ fundus image
  2 localise     brightness map + multi-scale disc template (NCC) -> disc centre + radius -> ROI  localize.py
  3 vessels      grayscale closing (disk SE, size from disc radius) on each ROI channel           vessels.py
  4 disc         Otsu (inside 2r circle) -> opening -> fill -> component -> Canny + ellipse fit   disc.py
- 5 cup          [member B] Otsu / k-means on green channel inside disc -> ellipse                cup.py
+ 5 cup          closing of the red ROI channel -> Otsu inside the disc -> opening -> ellipse    cup.py
  6 vCDR         vertical extent of cup / vertical extent of disc                                 measure.py
  7 evaluation   Dice, IoU, boundary distance, vCDR MAE, Bland-Altman, ROC/AUC, time, 95% CI     runner.py, metrics.py
 ```
@@ -29,21 +29,24 @@ Failed images would count as Dice 0 (none failed).
 | Disc Dice (= F-score) | 0.960 (0.944–0.971), median 0.975 |
 | Disc IoU | 0.926 (0.901–0.945) |
 | Disc boundary distance, 24 directions | 7.5 px |
-| Cup Dice (**placeholder** cup, member B replaces it) | 0.693 (0.652–0.732) |
-| vCDR MAE vs. mean expert (placeholder cup) | 0.151 (0.129–0.174) |
+| Cup Dice | 0.796 (0.756–0.829) |
+| vCDR MAE vs. mean expert | 0.092 (0.074–0.111) |
 | Human reference (one expert vs. the others) | 0.065 |
 
 These are optimistic: all parameters, including the edge band and Canny threshold (small grid search), were
 chosen on these same 50 images. The test split gives the unbiased numbers.
 
 Design-choice comparisons (one change at a time, train only): `results/ablations/drishti_train_*.csv`, groups
-`localize`, `preprocess`, `enhance`, `vessels`, `illumination`, `disc`, `sensitivity` in `scripts/ablate.py`.
+`localize`, `preprocess`, `enhance`, `vessels`, `illumination`, `disc`, `sensitivity` and the `cup_*` groups in
+`scripts/ablate.py`. Vessel removal (stage 3) changes very little on train: disc Dice 0.960 with and without, final
+cup Dice 0.796 vs 0.793 without (the cup stage closes its own red channel), vCDR MAE 0.092 vs 0.090. It is kept as a
+standard step.
 How the edge band and Canny threshold were chosen: `drishti_train_sensitivity_before_tuning.csv` (first values)
 and `drishti_train_edge_grid.csv` (3 × 3 grid; the centre of the plateau was taken, not the best corner).
 
 **Computing resources:** CPU only (AMD64, 32 logical cores), no GPU, no training. Python 3.13, OpenCV 5.1.
-0.39 s per image for the whole pipeline in the current train run (0.30 s in an earlier run of the same code: timing
-depends on the computer's load). Exact versions, hardware and times of every run are in its `meta.json`.
+0.35 s per image for the whole pipeline in the current train run (earlier runs: 0.30–0.39 s; timing depends on the
+computer's load). Exact versions, hardware and times of every run are in its `meta.json`.
 
 ## Project map
 
@@ -54,7 +57,7 @@ depends on the computer's load). Exact versions, hardware and times of every run
 | `configs/local.yaml` | your own data folder (not shared, not in git) |
 | `src/odoc/types.py` | the data structures passed between stages (**the contract between the two members**) |
 | `src/odoc/preprocess.py`, `localize.py`, `vessels.py`, `disc.py` | stages 1-4 (member A) |
-| `src/odoc/cup.py`, `measure.py` | stages 5-6 (member B; `cup.py` holds a placeholder) |
+| `src/odoc/cup.py`, `measure.py` | stages 5-6 (member B) |
 | `src/odoc/pipeline.py` | runs stages 1-6 on one image |
 | `src/odoc/datasets.py` | reads Drishti-GS1 and PAPILA + ground truth |
 | `src/odoc/metrics.py` | Dice, IoU, boundary distance, Bland-Altman, bootstrap CI, ROC threshold |
@@ -122,9 +125,9 @@ Extra columns, for comparing with papers that score differently (same masks, eva
 1. Pull the repo, set up as above, run the tests.
 2. **Work without waiting for stages 1-4:** `--set pipeline.disc_source=gt` gives your cup code the expert disc
    ("oracle disc"). This run is also a report result: cup quality when the disc is perfect.
-3. In `src/odoc/cup.py` write `def cup_kmeans(disc, cfg) -> CupResult`, add it to `METHODS`, add its parameters
-   under `cup:` in `configs/default.yaml`. Use `disc.roi_channels["green"]`, `disc.mask`, `disc.radius` (ROI coordinates).
-   The green-channel vessel closing size is `vessels.se_diameter_frac_cup`.
+3. In `src/odoc/cup.py` write `def my_method(disc, cfg) -> CupResult`, add it to `METHODS`, add its parameters
+   under `cup:` in `configs/default.yaml`. Inputs: `disc.roi_rgb` / `disc.roi_channels[...]`, `disc.mask`,
+   `disc.radius` (ROI coordinates). The final cup closes the raw red channel itself (`cup.closing_frac`).
 4. Add a `"cup"` group to `GROUPS` in `scripts/ablate.py` (e.g. otsu vs kmeans, k=2 vs 3, with/without ellipse) and
    run it on `--split train`.
 5. vCDR: `measure.py` uses the vertical extent of the masks; add the ellipse-based diameter as a cross-check there.
