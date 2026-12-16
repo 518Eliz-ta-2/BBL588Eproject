@@ -18,7 +18,7 @@ runs:
   # Run whose numbers are shown. Now: train-only run. For the final talk use the run made with
   #   scripts\run_pipeline.py --dataset drishti --split all --name final --overlays --panels 5
   # and set  main: results/drishti_final  -> train slides stay the same, test/screening slides fill in.
-  main: results/drishti_final_train
+  main: results/drishti_final                 # single train + test run, commit dff576e (2026-12-16)
   oracle: results/drishti_oracle_disc_train   # same pipeline with the experts' disc (pipeline.disc_source=gt)
   ablations: results/ablations                # drishti_train_<group>.csv files from scripts\ablate.py
   dataset_figure: results/figures/dataset_examples.png   # scripts\make_figures.py
