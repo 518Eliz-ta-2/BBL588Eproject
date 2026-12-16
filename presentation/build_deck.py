@@ -1237,7 +1237,8 @@ if lit:
     table(s, rows, 0.6, 1.8, 12.1, col_w=[3.3, 2.9, 1.4, 1.4, 1.6, 1.5], size=13, row_h=0.45)
     text(s, 0.6, 6.1, 12.1, 0.4,
          "Numbers of other methods are copied from the papers (table given in deck.yaml). '–' = not reported. "
-         "Only rows on the Drishti-GS test set (51 images) use identical test data; other rows are a similar problem on other images.",
+         "Only rows on the Drishti-GS test set (51 images) use identical test data; other rows are a similar problem on other images. "
+         "Our boundary = mean |expert distance - our distance| over the 24 directions (our reading of the official definition).",
          size=12, color=MUTED)
     if not TE:
         PENDING.append("Our row of the literature table (needs the test run)")
@@ -1274,7 +1275,9 @@ footer(s)
 s = new(dark=True, notes="~45 s. Then open for questions.")
 title(s, "Conclusions", dark=True)
 a_items = [f"Disc found in {hits} / {ntr} training images with template matching",
-           f"Disc Dice {f3(disc_d['mean'])} with only classical operations, {TR['time_s_mean']:.2f} s per image on a CPU",
+           (f"Test, run once ({TE['n']} images): disc Dice {f3(TE['disc_dice']['mean'])} (train {f3(disc_d['mean'])}), "
+            f"{TR['time_s_mean']:.2f} s per image on a CPU" if TE else
+            f"Disc Dice {f3(disc_d['mean'])} with only classical operations, {TR['time_s_mean']:.2f} s per image on a CPU"),
            "Ablations: template matching, the Otsu circle and Canny + ellipse earn their place; "
            "vessel closing (stage 3) ties"]
 m_fin, m_otsu, m_hough = (abl_val("disc", v, "vcdr_mae") for v in
