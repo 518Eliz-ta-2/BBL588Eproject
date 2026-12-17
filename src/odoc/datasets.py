@@ -142,13 +142,15 @@ def _papila_labels(root: Path, suspect: str) -> dict[str, int | None]:
         if eye is None:                                  # not a clinical-data file
             continue
         ws = openpyxl.load_workbook(f, read_only=True, data_only=True).worksheets[0]
-        id_col = diag_col = None                         # columns found from the header row
+        id_col = diag_col = None                         # columns found from the header rows
         for row in ws.iter_rows(values_only=True):
             cells = [str(c).strip() if c is not None else "" for c in row]
-            if id_col is None:                           # still looking for the header row
-                low = [c.lower() for c in cells]
-                if "id" in low and "diagnosis" in low:
-                    id_col, diag_col = low.index("id"), low.index("diagnosis")
+            if id_col is None or diag_col is None:       # still in the header: in the PAPILA files 'Diagnosis'
+                low = [c.lower() for c in cells]         # is in rows 1-2 and 'ID' only in row 3, so look for
+                if "id" in low:                          # each word separately, in any header row
+                    id_col = low.index("id")
+                if "diagnosis" in low:
+                    diag_col = low.index("diagnosis")
                 continue
             digits = re.sub(r"\D", "", cells[id_col]) if id_col < len(cells) else ""   # patient number only
             if not digits or diag_col >= len(cells) or cells[diag_col] == "":          # empty row -> skip
