@@ -1,21 +1,21 @@
 # Default parameters for the whole pipeline.
 # RULE: tune these on the TRAINING split only. The test split is used once, for the final numbers.
-# Any value can be overridden from the command line, e.g.  --set disc.refine=hough --set vessels.enabled=false
+
 
 data:
-  root: null                  # folder that holds Drishti-GS1_files/ and PAPILA/ (or set env var ODOC_DATA_ROOT,
-                              # or pass --data-root). Data is NEVER committed to git.
+  root: null                  # folder that holds Drishti-GS1_files/ and PAPILA/
+                              
   drishti:
     gt_threshold: 0.75        # soft map -> binary: pixel is disc/cup if >= this fraction of the 4 experts marked it.
-                              # 0.75 (>= 3 of 4 experts) is the OFFICIAL Drishti-GS ground truth
-                              # (Sivaswamy et al., ISBI 2014, Sec. 4.1). Until 2026-11-29 we used 0.5.
+                              # 0.75 (>= 3 of 4 experts) is the OFFICIAL Drishti-GS ground truth (tried 0.5 before )
+                             
     gt_threshold_extra: [0.5]   # also SCORE (not tune) against these thresholds; columns get the suffix _gt50.
-                                # Evaluation only; the method does not change.
+                                # Evaluation only, not used for training. (0.5 = majority vote of the 4 experts; 0.25 = at least one expert marked it)
   papila:
     expert: exp1              # exp1 | exp2 | union | intersection
     suspect: exclude          # how "glaucoma suspect" eyes are labelled: exclude | positive | negative
 
-# ---------------- Stage 1: preprocessing (owner: member A) ----------------
+# ---------------- Stage 1: preprocessing (member A) ----------------
 preprocess:
   fov_threshold: 20           # red-channel level separating the field of view from the black border
   fov_convex_hull: true       # FOV is convex: hull recovers dark retina at the edge (e.g. dark macula)
@@ -23,15 +23,15 @@ preprocess:
   work_fov_diameter: 800      # every image is resized so its FOV is this many px wide (scale normalisation)
   enhance: stretch            # none | stretch | equalize | clahe. Only the gray channel is used later (localisation).
                               # TRAIN disc Dice: stretch 0.960, none 0.953, clahe 0.944, equalize 0.912
-                              # (results/ablations/drishti_train_preprocess.csv)
+                              
   stretch_percentiles: [1, 99]
   smooth: gaussian            # none | gaussian | median  (TRAIN: median gives identical results)
   smooth_ksize: 5
 
-# ---------------- Stage 2: optic disc localisation (owner: member A) ----------------
+# ---------------- Stage 2: optic disc localisation (member A) ----------------
 localize:
   method: combined            # brightest | template | combined. TRAIN hit rate: 92% | 100% | 100%
-                              # (results/ablations/drishti_train_localize.csv)
+                              
   channel: gray               # gray | red | green  (globally enhanced channel used for localisation)
   radius_frac: [0.05, 0.15]   # searched disc radius, as a fraction of the FOV diameter
   n_scales: 7                 # number of template radii between the two limits
@@ -39,7 +39,7 @@ localize:
   match_downscale: 0.5        # template matching done at this scale for speed
   bright_sigma_frac: 0.5      # Gaussian sigma for the brightness map = frac * mean searched radius
   brightness_weight: 0.5      # combined score = NCC + weight * normalised brightness. TRAIN: 0.25 same, 1.0 loses
-                              # one image (results/ablations/drishti_train_sensitivity.csv)
+                              
 
 roi:
   half_size_factor: 2.0       # ROI half side = factor * estimated disc radius
@@ -51,17 +51,17 @@ roi:
   smooth: gaussian
   smooth_ksize: 5
 
-# ---------------- Stage 3: vessel removal (owner: member A) ----------------
+# ---------------- Stage 3: vessel removal (member A) ----------------
 vessels:
   enabled: true
   # disk SE diameter = frac * estimated disc DIAMETER (must exceed vessel width)
   se_diameter_frac_disc: 0.05 # red/gray channels (disc). Chosen on Drishti TRAIN with the first edge
                               # settings: disc Dice 0.942 (0.15) -> 0.950. With the final edge settings all sizes
-                              # 0.03-0.20 tie (0.957-0.962), so 0.05 kept (results/ablations/drishti_train_vessels.csv)
+                              # 0.03-0.20 tie (0.957-0.962), so 0.05 kept 
   se_diameter_frac_cup: 0.15  # green channel closing. NOT used by the final cup (it closes its own red channel, cup.closing_frac);
                               # only used when cup.closing_frac is null and cup.channel is green
 
-# ---------------- Stage 4: optic disc segmentation (owner: member A) ----------------
+# ---------------- Stage 4: optic disc segmentation (member A) ----------------
 disc:
   channel: red                # red | green | gray
   background_correction: none # none | subtract : remove slow illumination change in the ROI before Otsu
@@ -88,31 +88,18 @@ disc:
   max_area_ratio: 2.0         # refined shape rejected if its area differs from Otsu mask by more than this factor
   max_axis_ratio: 1.8         # refined ellipse rejected if major/minor axis ratio exceeds this
 
-# ---------------- Stage 5: optic cup segmentation (owner: member B) ----------------
+# ---------------- Stage 5: optic cup segmentation (member B) ----------------
 cup:
-  method: otsu                # Otsu on the cup channel inside the disc. kmeans (one channel) and kmeans_rg (red + green) stay
-                              # registered as alternatives: with k = 2, 1-D k-means gives the same cup as Otsu (TRAIN cup Dice
-                              # 0.6929 vs 0.6930); kmeans_rg is worse (F4, expert disc: Dice 0.672 vs 0.801, vCDR MAE 0.130 vs 0.095)
-  open_diameter_frac: 0.08    # opening SE diameter = frac * estimated disc diameter. TRAIN, red channel, expert disc (F3):
-                              # 0.04 / 0.08 / 0.12 give vCDR MAE 0.0931 / 0.0948 / 0.0988, Dice 0.800 / 0.801 / 0.798, all within
-                              # the bootstrap CI of 0.08, so 0.08 kept (results/ablations/drishti_train_cup_red_opening.csv)
-  channel: red                # red | green | gray. TRAIN, expert disc, Otsu (E1): vCDR MAE red 0.095, gray 0.134, green 0.152;
-                              # cup Dice red 0.801, green 0.693, gray 0.603; same order with the predicted disc, and at equal
-                              # closing size (E2). Red also has the largest cup-vs-rim contrast (scripts/diag_contrast.py)
-                              # (results/ablations/drishti_train_cup_channel.csv, drishti_train_cup_closing.csv)
-  closing_frac: 0.05          # the cup stage closes the raw channel itself with this fraction of the disc DIAMETER (null = use the
-                              # ready-made ROI channel of stage 3-4; 0 = no closing). TRAIN, red, kmeans, expert disc (E2): vCDR MAE
-                              # 0.094 (0.05) / 0.108 (0.15) / 0.111 (0.25), the larger sizes are worse beyond the CI. F1: none, 0.02,
-                              # 0.03, 0.05 tie (MAE 0.097 / 0.094 / 0.095 / 0.095), so the value of the red ROI channel is kept
-                              # (results/ablations/drishti_train_cup_red_closing.csv)
-  use_ellipse: true           # smooth the cup with an ellipse kept inside the disc (false = raw mask). TRAIN, red (F2): without the
-                              # ellipse Dice drops by 0.033 (CI -0.044 to -0.022) and the vCDR bias becomes +0.068; MAE not better
-                              # (results/ablations/drishti_train_cup_red_ellipse.csv)
-  kmeans_k: 2                 # kmeans / kmeans_rg: number of clusters (on cup.channel values / on standardised red+green)
-  kmeans_n_init: 10           # kmeans / kmeans_rg: restarts (cheap)
-  kmeans_seed: 0              # kmeans / kmeans_rg: fixed seed -> reproducible
-  min_disc_pixels: 50         # kmeans / kmeans_rg: disc smaller than this -> empty cup + flag "disc_too_small"
+  method: otsu               
+  open_diameter_frac: 0.08    
+  channel: red                
+  closing_frac: 0.05         
+  use_ellipse: true           
+  kmeans_k: 2                
+  kmeans_n_init: 10          
+  kmeans_seed: 0             
+  min_disc_pixels: 50        
 
 # ---------------- Pipeline / evaluation ----------------
 pipeline:
-  disc_source: pred           # pred | gt   ("gt" = oracle disc from ground truth, to test the cup stage alone)
+  disc_source: pred        
