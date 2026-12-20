@@ -3,7 +3,6 @@
 Drishti-GS1 (primary): official 50 train / 51 test split, soft maps from 4 experts, expert CDR values.
 PAPILA (external validation): contours from 2 experts, clinical diagnosis. No official split -> all "test".
 
-The loaders search folders by name, so the exact nesting of the extracted archives does not matter.
 """
 from __future__ import annotations  # allows modern type-hint syntax
 
