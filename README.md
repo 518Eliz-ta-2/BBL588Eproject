@@ -52,7 +52,6 @@ computer's load). Exact versions, hardware and times of every run are in its `me
 
 | Path | What it is |
 |---|---|
-| `RULESTOFOLLOW.md` | **start here (member B):** short summary of stages 1-4, results so far, where stages 5-6 go, our rules |
 | `configs/default.yaml` | every parameter of every stage, with the training-split experiment that chose it |
 | `configs/local.yaml` | your own data folder (not shared, not in git) |
 | `src/odoc/types.py` | the data structures passed between stages (**the contract between the two members**) |
@@ -132,20 +131,6 @@ Extra columns, for comparing with papers that score differently (same masks, eva
    run it on `--split train`.
 5. vCDR: `measure.py` uses the vertical extent of the masks; add the ellipse-based diameter as a cross-check there.
 6. Do not change `types.py`, `metrics.py` or `runner.py` alone - agree first, they are shared.
-
-## Presentation
-`presentation/build_deck.py` builds `presentation/BBL588E_presentation.pptx` **from the saved results** - no number is
-typed by hand. Text that cannot come from a run (names, method description, published numbers, references) is in
-`presentation/deck.yaml`.
-```powershell
-.\.venv\Scripts\python.exe presentation\build_deck.py     # prints the slides that are still "TO FILL"
-```
-- Member B: fill `member_b:` in `deck.yaml`; the cup design-choice chart appears when
-  `results/ablations/drishti_train_cup.csv` exists.
-- Final talk: after the single `--split all --name final` run set `runs.main: results/drishti_final`; the screening,
-  test-set and literature slides then fill in automatically.
-- Published numbers go into `literature:` in `deck.yaml`, copied from the paper with table/page.
-- Edit the generator or `deck.yaml`, not the .pptx: rebuilding overwrites manual edits in PowerPoint.
 
 ## Rules we follow (fair evaluation, no fabrication)
 1. Every number in the slides/report comes from a `summary.json` in `results/`, produced by a committed version of the
