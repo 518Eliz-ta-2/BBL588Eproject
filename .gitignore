@@ -32,6 +32,11 @@ presentation_short/build/
 # private Q&A preparation
 presentation/qa_prep.md
 
+# slide generators and private notes: kept locally only, not shared on GitHub
+presentation/
+presentation_short/
+RULESTOFOLLOW.md
+
 # secrets and logins: never commit
 kaggle.json
 .env
