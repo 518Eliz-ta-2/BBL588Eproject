@@ -18,23 +18,48 @@ fundus image
  7 evaluation   Dice, IoU, boundary distance, vCDR MAE, Bland-Altman, ROC/AUC, time, 95% CI     runner.py, metrics.py
 ```
 
-## Current results (Drishti-GS1 **train** split, 50 images; test split not yet run)
+## Results
 
-Official Drishti-GS ground truth (soft map >= 0.75). Source: `results/drishti_final_train/summary.md`.
-Failed images would count as Dice 0 (none failed).
+### Drishti-GS1 test split (51 images, run once with the frozen settings)
+
+Official Drishti-GS ground truth (soft map >= 0.75). Source: `results/drishti_final/summary.md`
+(run `--split all --name final`, code at commit `dff576e`). Failed images would count as Dice 0 (none failed).
+Train numbers are from the same run; all settings were chosen on train, so those are the optimistic ones.
+
+| Metric | Test (95 % bootstrap CI) | Train |
+|---|---|---|
+| Disc localisation hit | 51 / 51 | 50 / 50 |
+| Disc Dice (= F-score) | 0.957 (0.936–0.973), median 0.974 | 0.960 |
+| Disc IoU | 0.924 (0.895–0.947) | 0.926 |
+| Disc boundary distance, 24 directions | 8.3 px | 7.5 px |
+| Cup Dice | 0.794 (0.751–0.832), median 0.839 | 0.796 |
+| vCDR MAE vs. mean expert | 0.102 (0.082–0.122) | 0.092 |
+| vCDR error vs. each expert, averaged (ISBI 2014 Table 2) | 0.115 | 0.104 |
+| Human reference (one expert vs. the others) | 0.063 | 0.065 |
+
+Train and test are close, so the settings did not overfit the 50 training images much. For comparison, the dataset
+authors report disc 0.96 / cup 0.79 (F-score) on the same 51 test images (Sivaswamy et al., ISBI 2014, Table 1).
+
+The cup is the weak part. vCDR agrees only loosely with the experts (Pearson r 0.43 on test), and screening with
+vCDR >= 0.71 (threshold chosen on train with Youden's index) gives sensitivity 0.553, specificity 0.615,
+AUC 0.667 on test. The experts' own vCDR gives AUC 0.949 on the same images, so the weak screening comes from our
+segmentation, not from vCDR as a measure.
+
+### PAPILA (external check, 488 images, run once after freezing)
+
+Nothing was tuned on PAPILA. Expert 1 contours, "suspect" eyes left out of screening, threshold 0.71 from Drishti
+train. Source: `results/papila_papila_final/summary.md`.
 
 | Metric | Value (95 % bootstrap CI) |
 |---|---|
-| Disc localisation hit | 50 / 50 |
-| Disc Dice (= F-score) | 0.960 (0.944–0.971), median 0.975 |
-| Disc IoU | 0.926 (0.901–0.945) |
-| Disc boundary distance, 24 directions | 7.5 px |
-| Cup Dice | 0.796 (0.756–0.829) |
-| vCDR MAE vs. mean expert | 0.092 (0.074–0.111) |
-| Human reference (one expert vs. the others) | 0.065 |
+| Disc localisation hit | 0.924 (0.900–0.947) |
+| Disc Dice | 0.768 (0.744–0.791), median 0.878 |
+| Cup Dice | 0.387 (0.362–0.411) |
+| vCDR MAE vs. expert mask | 0.281 |
+| Screening AUC (pipeline vCDR / expert mask vCDR) | 0.523 / 0.808 |
 
-These are optimistic: all parameters, including the edge band and Canny threshold (small grid search), were
-chosen on these same 50 images. The test split gives the unbiased numbers.
+The disc mostly carries over to a new dataset; the cup does not. Our vCDR is too high on PAPILA
+(bias +0.267), and screening is close to chance. Cup settings tuned on one dataset do not transfer.
 
 Design-choice comparisons (one change at a time, train only): `results/ablations/drishti_train_*.csv`, groups
 `localize`, `preprocess`, `enhance`, `vessels`, `illumination`, `disc`, `sensitivity` and the `cup_*` groups in
@@ -45,8 +70,8 @@ How the edge band and Canny threshold were chosen: `drishti_train_sensitivity_be
 and `drishti_train_edge_grid.csv` (3 × 3 grid; the centre of the plateau was taken, not the best corner).
 
 **Computing resources:** CPU only (AMD64, 32 logical cores), no GPU, no training. Python 3.13, OpenCV 5.1.
-0.35 s per image for the whole pipeline in the current train run (earlier runs: 0.30–0.39 s; timing depends on the
-computer's load). Exact versions, hardware and times of every run are in its `meta.json`.
+Final run: 0.33 s per image on test, 0.34 s on train, 66 s for all 101 images; PAPILA 0.47 s per image. Timing depends on the computer's load. Exact versions, hardware and times of every run are in its
+`meta.json`.
 
 ## Project map
 
@@ -84,7 +109,7 @@ python -m venv .venv
 Create `configs/local.yaml`:
 ```yaml
 data:
-  root: C:/path/to/data      # folder that contains Drishti-GS1_files/ (and later PAPILA/)
+  root: C:/path/to/data      # folder that contains Drishti-GS1_files/ and PAPILA/
 ```
 
 ## Data (not in git; each member downloads)
@@ -94,8 +119,8 @@ data:
   Ground truth: pixel belongs to disc/cup if >= 3 of 4 experts marked it (soft map >= 0.75, the official Drishti-GS
   definition, Sivaswamy et al. ISBI 2014 Sec. 4.1). Reference vCDR = mean of the 4 experts.
   Check: GT pixel counts of 10 test images match an independent copy (DP-GlaucomaSegmentation) exactly.
-- **PAPILA** (external validation, later): `https://ndownloader.figshare.com/files/35013982` -> `data/PAPILA/`.
-  Run only once, after everything is frozen on Drishti.
+- **PAPILA** (external validation): `https://ndownloader.figshare.com/files/35013982` -> `data/PAPILA/`.
+  Run only once, after everything was frozen on Drishti (done, see Results).
 
 ## Running
 ```powershell
@@ -120,17 +145,16 @@ Extra columns, for comparing with papers that score differently (same masks, eva
 - `*_mbd`: mean distance over all boundary pixels (our own boundary measure).
 - `*_gt50`: the same scores against ground truth >= 2 of 4 experts (used by us until 2026-11-29).
 
-## For member B: adding stages 5-6 and the cup comparison
-1. Pull the repo, set up as above, run the tests.
-2. **Work without waiting for stages 1-4:** `--set pipeline.disc_source=gt` gives your cup code the expert disc
-   ("oracle disc"). This run is also a report result: cup quality when the disc is perfect.
-3. In `src/odoc/cup.py` write `def my_method(disc, cfg) -> CupResult`, add it to `METHODS`, add its parameters
-   under `cup:` in `configs/default.yaml`. Inputs: `disc.roi_rgb` / `disc.roi_channels[...]`, `disc.mask`,
-   `disc.radius` (ROI coordinates). The final cup closes the raw red channel itself (`cup.closing_frac`).
-4. Add a `"cup"` group to `GROUPS` in `scripts/ablate.py` (e.g. otsu vs kmeans, k=2 vs 3, with/without ellipse) and
-   run it on `--split train`.
-5. vCDR: `measure.py` uses the vertical extent of the masks; add the ellipse-based diameter as a cross-check there.
-6. Do not change `types.py`, `metrics.py` or `runner.py` alone - agree first, they are shared.
+## Who did what
+- Member A: stages 1-4 (preprocessing, disc localisation, vessel removal, disc segmentation), frozen at git tag
+  `stages1-4-locked`.
+- Member B: stages 5-6 (cup segmentation in `cup.py`, vCDR in `measure.py`) and the cup comparisons in
+  `scripts/ablate.py`.
+- Both: evaluation and design-choice comparisons (stage 7), the final test run and the PAPILA run.
+
+The cup stage can be tested on its own with the experts' disc: `--set pipeline.disc_source=gt` ("oracle disc").
+Result on train: `results/drishti_oracle_disc_train/summary.md`.
+`types.py`, `metrics.py` and `runner.py` are shared by both stages; change them only if both members agree.
 
 ## Rules we follow (fair evaluation, no fabrication)
 1. Every number in the slides/report comes from a `summary.json` in `results/`, produced by a committed version of the
