@@ -9,7 +9,7 @@ data:
     gt_threshold: 0.75        # soft map -> binary: pixel is disc/cup if >= this fraction of the 4 experts marked it.
                               # 0.75 (>= 3 of 4 experts) is the OFFICIAL Drishti-GS ground truth (tried 0.5 before )
                              
-    gt_threshold_extra: [0.5]   # also SCORE (not tune) against these thresholds; columns get the suffix _gt50.
+    gt_threshold_extra: [0.5]   
                                 # Evaluation only, not used for training. (0.5 = majority vote of the 4 experts; 0.25 = at least one expert marked it)
   papila:
     expert: exp1              # exp1 | exp2 | union | intersection
@@ -21,16 +21,16 @@ preprocess:
   fov_convex_hull: true       # FOV is convex: hull recovers dark retina at the edge (e.g. dark macula)
   fov_erode_px: 4             # shrink FOV mask a little (work-scale px) to drop the bright rim
   work_fov_diameter: 800      # every image is resized so its FOV is this many px wide (scale normalisation)
-  enhance: stretch            # none | stretch | equalize | clahe. Only the gray channel is used later (localisation).
-                              # TRAIN disc Dice: stretch 0.960, none 0.953, clahe 0.944, equalize 0.91146
+  enhance: stretch           
+                            
                               
   stretch_percentiles: [1, 99]
-  smooth: gaussian            # none | gaussian | median  (TRAIN: median gives identical results)
+  smooth: gaussian           
   smooth_ksize: 5
 
 # ---------------- Stage 2: optic disc localisation (member A) ----------------
 localize:
-  method: combined            # brightest | template | combined. TRAIN hit rate: 92% | 100% | 100%
+  method: combined          
                               
   channel: gray               # gray | red | green  (globally enhanced channel used for localisation)
   radius_frac: [0.05, 0.15]   # searched disc radius, as a fraction of the FOV diameter
@@ -42,11 +42,10 @@ localize:
                               
 
 roi:
-  half_size_factor: 2.0       # ROI half side = factor * estimated disc radius
-  min_half_frac: 0.12         # ... but never smaller than this fraction of the FOV diameter
-  enhance: stretch            # contrast enhancement recomputed inside the ROI. TRAIN disc Dice: stretch 0.960,
-                              # none 0.961, clahe 0.958 (both ties; both lower the placeholder cup), equalize 0.766
-                              # (results/ablations/drishti_train_enhance.csv)
+  half_size_factor: 2.0      
+  min_half_frac: 0.12        
+  enhance: stretch          
+                             
   stretch_percentiles: [1, 99]
   smooth: gaussian
   smooth_ksize: 5
@@ -55,24 +54,20 @@ roi:
 vessels:
   enabled: true
   # disk SE diameter = frac * estimated disc DIAMETER (must exceed vessel width)
-  se_diameter_frac_disc: 0.05 # red/gray channels (disc). Chosen on Drishti TRAIN with the first edge
-                              # settings: disc Dice 0.942 (0.15) -> 0.950. With the final edge settings all sizes
-                              # 0.03-0.20 tie (0.957-0.962), so 0.05 kept 
-  se_diameter_frac_cup: 0.15  # green channel closing. NOT used by the final cup (it closes its own red channel, cup.closing_frac);
-                              # only used when cup.closing_frac is null and cup.channel is green
+  se_diameter_frac_disc: 0.05
+                             
+  se_diameter_frac_cup: 0.15  
 
 # ---------------- Stage 4: optic disc segmentation (member A) ----------------
 disc:
-  channel: red                # red | green | gray
-  background_correction: none # none | subtract : remove slow illumination change in the ROI before Otsu
-  background_sigma_frac: 2.0  # Gaussian sigma of the background estimate = frac * estimated disc radius
-  otsu_region_frac: 2.0       # Otsu only inside a circle of frac * estimated radius around the localised centre
-                              # (null = whole ROI). Chosen on Drishti TRAIN: mean disc Dice 0.936 -> 0.960,
-                              # worst image 0.456 -> 0.734 (results/ablations/drishti_train_illumination.csv)
+  channel: red               
+  background_correction: none 
+  background_sigma_frac: 2.0 
+  otsu_region_frac: 2.0       
   open_diameter_frac: 0.10    # opening SE diameter = frac * estimated disc diameter
-  component: near_center      # near_center | largest
-  refine: canny_ellipse       # canny_ellipse | contour_ellipse | hough | none. TRAIN disc Dice:
-                              # 0.960 | 0.949 | 0.906 | 0.949 (results/ablations/drishti_train_disc.csv)
+  component: near_center      
+  refine: canny_ellipse       
+                              
   canny_high_percentile: 95   # Canny high threshold = this percentile of gradient magnitude in the ROI
   canny_low_ratio: 0.4        # low threshold = ratio * high
   band_frac: 0.15             # keep Canny edges within band_frac * radius of the Otsu boundary
@@ -80,7 +75,6 @@ disc:
                               # (0.3, p90: disc Dice 0.950); sensitivity check showed narrower/stricter is better;
                               # 3x3 grid band {0.10,0.15,0.20} x p{90,95,97} is a plateau 0.957-0.963; we took the
                               # CENTRE (0.960), not the edge maximum, to avoid over-fitting 50 images.
-                              # (results/ablations/drishti_train_sensitivity_before_tuning.csv, drishti_train_edge_grid.csv)
   outward_gradient_only: true # keep edges whose intensity falls when moving outward (bright disc -> dark retina)
   min_edge_points: 30
   hough_param2: 15            # accumulator threshold for cv2.HoughCircles
