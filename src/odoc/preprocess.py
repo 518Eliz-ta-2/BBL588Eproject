@@ -5,7 +5,6 @@
    structuring elements) are comparable across datasets and cameras.
 3. Contrast enhancement inside the FOV (percentile stretch / histogram equalisation / CLAHE).
 4. Smoothing (Gaussian or median).
-Red channel -> disc, green channel -> cup, gray -> localisation.
 """
 from __future__ import annotations  # allows modern type-hint syntax
 
