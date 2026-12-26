@@ -2,7 +2,6 @@
 Reads the per-image files of runs that are already saved in results/ablations/ (nothing is run here). Every row is one saved run;
 cup Dice and vCDR error are re-computed from its per_image.csv, and the differences to the final setting are paired over the
 same images with a 95 % bootstrap CI. Rows on the expert disc (cup stage alone) go to drishti_train_cup_expert_disc.csv.
-The chart in presentation/build_deck.py reads only the columns `variant` and `cup_dice`, so one file holds one disc source.
   python scripts/make_cup_table.py
 """
 import sys
