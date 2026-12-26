@@ -22,7 +22,7 @@ preprocess:
   fov_erode_px: 4             # shrink FOV mask a little (work-scale px) to drop the bright rim
   work_fov_diameter: 800      # every image is resized so its FOV is this many px wide (scale normalisation)
   enhance: stretch            # none | stretch | equalize | clahe. Only the gray channel is used later (localisation).
-                              # TRAIN disc Dice: stretch 0.960, none 0.953, clahe 0.944, equalize 0.912
+                              # TRAIN disc Dice: stretch 0.960, none 0.953, clahe 0.944, equalize 0.91146
                               
   stretch_percentiles: [1, 99]
   smooth: gaussian            # none | gaussian | median  (TRAIN: median gives identical results)
