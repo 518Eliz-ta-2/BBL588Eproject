@@ -84,7 +84,7 @@ class DiscResult:
     roi_rgb: np.ndarray              # raw ROI, RGB uint8
     roi_fov: np.ndarray              # FOV mask inside the ROI
     roi_channels: dict[str, np.ndarray]  # ROI channels after vessel removal + ROI enhancement + smoothing:
-                                         # "red", "green", "gray"  (uint8)  <-- member B uses "green"
+                                        
     mask: np.ndarray                 # disc mask, ROI coordinates
     ellipse: Optional[Ellipse]       # fitted disc ellipse/circle, ROI coordinates (None if not fitted)
     method: str                      # which refinement actually produced `mask`
