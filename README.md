@@ -22,8 +22,7 @@ fundus image
 
 ### Drishti-GS1 test split (51 images, run once with the frozen settings)
 
-Official Drishti-GS ground truth (soft map >= 0.75). Source: `results/drishti_final/summary.md`
-(run `--split all --name final`, code at commit `dff576e`). Failed images would count as Dice 0 (none failed).
+Official Drishti-GS ground truth (soft map >= 0.75). Failed images would count as Dice 0 (none failed).
 Train numbers are from the same run; all settings were chosen on train, so those are the optimistic ones.
 
 | Metric | Test (95 % bootstrap CI) | Train |
@@ -48,7 +47,7 @@ segmentation, not from vCDR as a measure.
 ### PAPILA (external check, 488 images, run once after freezing)
 
 Nothing was tuned on PAPILA. Expert 1 contours, "suspect" eyes left out of screening, threshold 0.71 from Drishti
-train. Source: `results/papila_papila_final/summary.md`.
+train. 
 
 | Metric | Value (95 % bootstrap CI) |
 |---|---|
