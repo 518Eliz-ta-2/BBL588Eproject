@@ -1,4 +1,4 @@
-"""Glue: runs stages 1-6 on one image."""
+"""runs stages 1-6 on one image."""
 from __future__ import annotations  # allows modern type-hint syntax
 
 import time           # perf_counter: measure how long each stage takes
