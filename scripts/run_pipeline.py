@@ -4,8 +4,10 @@ Examples
   python scripts/run_pipeline.py --dataset drishti --split all --name baseline --overlays --panels 5
   python scripts/run_pipeline.py --dataset drishti --split train --name no_vessel --set vessels.enabled=false
   python scripts/run_pipeline.py --dataset drishti --split all --name oracle_disc --set pipeline.disc_source=gt
-  python scripts/run_pipeline.py --dataset papila --split test --name papila_ext --threshold 0.61
+  python scripts/run_pipeline.py --dataset papila --split test --name papila_ext --threshold 0.61 
 """
+#just an example we use 0.71 -> real final value
+
 import argparse                 # read command-line options
 import sys
 from pathlib import Path
