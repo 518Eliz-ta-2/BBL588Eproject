@@ -154,25 +154,10 @@ Extra columns, for comparing with papers that score differently (same masks, eva
 
 The cup stage can be tested on its own with the experts' disc: `--set pipeline.disc_source=gt` ("oracle disc").
 Result on train: `results/drishti_oracle_disc_train/summary.md`.
-`types.py`, `metrics.py` and `runner.py` are shared by both stages; change them only if both members agree.
+`types.py`, `metrics.py` and `runner.py` are shared by both stages.
 
-## Rules we follow (fair evaluation, no fabrication)
-1. Every number in the slides/report comes from a `summary.json` in `results/`, produced by a committed version of the
-   code (commit hash in `meta.json`).
-2. Parameters are chosen on the **train** split only. The **test** split is run once with the final setting.
-3. Failed images are scored as empty predictions (Dice 0) - never silently dropped.
-4. The screening threshold T (vCDR >= T -> glaucoma suspect) is chosen on Drishti train (Youden index) and reused
-   unchanged on test and PAPILA.
-5. Literature comparison: same test set (Drishti-GS1, 51 images) whenever the paper reports it; otherwise clearly
-   labelled "different data".
-
-## Working together with git
-- One private GitHub repo; `main` always runs and passes tests.
-- Work on branches (`disc-...`, `cup-...`), open a pull request, the other member reads it, then merge.
-- Results and data are not committed; share final `results/<run>/summary.*` and figures through the shared drive,
-  together with the commit hash that produced them.
 
 ## Reference code consulted
-Ideas (not code) were compared with: Kumar & Kumar (2022) re-implementation in madhur0770/Glaucoma-using-DL
+Ideas were compared with: Kumar & Kumar (2022) re-implementation in madhur0770/Glaucoma-using-DL
 (`scripts/20_classical_baseline.py`), AkosKappel/DP-GlaucomaSegmentation (`ROI/template_matching.py`),
-DIP-2026-MINI-PROJECT CDR estimation, NupurBhaisare CDR calculation. Cite any repository whose code is adapted.
+DIP-2026-MINI-PROJECT CDR estimation, NupurBhaisare CDR calculation. 
